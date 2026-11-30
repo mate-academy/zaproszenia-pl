@@ -1,5 +1,5 @@
-import { isEmail } from '../shared/email';
 import type { InviteResult, Workspace } from './types';
+import { validateInviteEmail } from './validation';
 
 export function inviteMember(
   workspace: Workspace,
@@ -12,18 +12,14 @@ export function inviteMember(
     return { ok: false, error: 'Tylko właściciel przestrzeni może wysyłać zaproszenia.' };
   }
 
-  if (!isEmail(email)) {
-    return { ok: false, error: 'Nieprawidłowy adres e-mail.' };
-  }
+  const validation = validateInviteEmail(email, workspace);
 
-  const alreadyMember = workspace.members.some((member) => member.email === email);
-
-  if (alreadyMember) {
-    return { ok: false, error: 'Ta osoba jest już członkiem przestrzeni roboczej.' };
+  if (!validation.ok) {
+    return { ok: false, error: validation.error };
   }
 
   return {
     ok: true,
-    invitation: { email, workspaceId: workspace.id, invitedBy: inviter.email },
+    invitation: { email: validation.email, workspaceId: workspace.id, invitedBy: inviter.email },
   };
 }
